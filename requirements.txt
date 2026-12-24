@@ -1,0 +1,11 @@
+torch
+torchvision
+wfdb
+scipy
+scikit-learn
+pynvml
+matplotlib
+pandas
+pyyaml
+tqdm
+pytest

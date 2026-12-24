@@ -1,0 +1,15 @@
+ltafdb_dir: "data/ltafdb-1.0.0/files"
+afdb_dir: "data/afdb-1.0.0/files"
+processed_dir: "data/processed"
+splits_path: "data/processed/splits.json"
+sampling_rate: 128
+patch_size: 16
+group_size: 8
+purity_threshold: 0.90
+embed_dim: 64
+budget_r: 0.25
+headline_len: 65536
+candidate_lens: [4096, 16384, 65536, 131072]
+seed: 42
+n_folds: 3
+n_seeds: 3

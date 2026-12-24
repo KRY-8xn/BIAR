@@ -1,0 +1,9 @@
+data/
+.venv/
+*.pt
+*.npy
+*.pth
+__pycache__/
+.env
+experiments/results/*.csv
+.vscode/
