@@ -3,9 +3,9 @@
 - **Repo:** https://github.com/KRY-8xn/BIAR.git
 - **Local path:** `D:\IDP\BIAR`
 - **Goal:** BIAR long-ECG AF classification (Mamba primary, Transformer comparison)
-- **Phase:** Phase 2 (Baselines & Efficiency Harness)
-- **Completed:** Repo scaffold, `.gitignore` (anchored `/data/`), `README.md`, `configs/data.yaml` (`headline_len=131072` locked), `requirements.txt`, `AGENTS.md`, `scripts/check_env.py`, `src/data/inspect.py`, `src/data/pipeline.py`, `src/data/dataset.py`, `tests/test_pipeline.py`, `data/processed/splits.json`, `data/processed/windows_131072/`, `src/evaluation/efficiency.py`, `tests/test_efficiency.py`, `src/baselines/rr_classifier.py`, `experiments/results/b0_rr_metrics.json`, `src/models/patch_embed.py`, `src/models/ssm_block.py`, `src/baselines/mamba_baseline.py`, `tests/test_models.py`
-- **Pending:** Training loop & B1-B3 benchmarks, BIAR-Mamba, BIAR-Transformer comparison, evaluation/reporting
+- **Phase:** Phase 2 (B0 & B3 Trained -> Ready for BIAR-Mamba)
+- **Completed:** Repo scaffold, `.gitignore` (anchored `/data/`), `README.md`, `configs/data.yaml` (`headline_len=131072` locked), `configs/b3_mamba.yaml`, `requirements.txt`, `AGENTS.md`, `scripts/check_env.py`, `src/data/inspect.py`, `src/data/pipeline.py`, `src/data/dataset.py`, `tests/test_pipeline.py`, `data/processed/splits.json`, `data/processed/windows_131072/`, `src/evaluation/efficiency.py`, `tests/test_efficiency.py`, `src/baselines/rr_classifier.py`, `experiments/results/b0_rr_metrics.json`, `src/models/patch_embed.py`, `src/models/ssm_block.py`, `src/baselines/mamba_baseline.py`, `tests/test_models.py`, `src/training/train.py`, `experiments/results/b3_full_mamba_131k_test.json`
+- **Pending:** BIAR-Mamba (adaptive resolution), B1/B2 baselines, BIAR-Transformer comparison, evaluation/reporting
 - **Hardware notes:** Lenovo LOQ, NVIDIA GeForce RTX 4060 Laptop GPU (8.00 GB VRAM), 16GB RAM (Windows-native). Verified `.venv` at `D:\IDP\BIAR\.venv\Scripts\python.exe` (Python 3.12.10), PyTorch `2.14.1+cu126`, CUDA available: `True`, NVML Power: `1.37 W` (idle). All required packages installed (`wfdb 6.3.0`, `scipy 1.18.1`, `sklearn 1.10.0`, `yaml 6.0.5`, `tqdm 4.70.2`, `pynvml`, `matplotlib`, `pandas`, `pytest`). Verified data paths in `configs/data.yaml`: `data/ltafdb-1.0.0/files` (84 `.dat`, 84 `.hea`, 84 `.atr`) and `data/afdb-1.0.0/files` (23 `.dat`, 25 `.hea`, 25 `.atr` + 25 `.atr` in `old/`).
 - **LTAFDB inspection (84/84 records parsed, 0 failed, fs=128 Hz, purity=0.90):**
   - Rhythms (min): `(AFIB` 61853.59, `(N` 49712.89, `(SBR` 3334.86, `(AB` 579.51, `(B` 280.20, `(SVTA` 199.60, `(T` 102.63, `(VT` 24.29, `(IVR` 7.73, unlabeled 1540.70 (total 117636.00 min)
@@ -20,6 +20,10 @@
 - **Baseline B0 (`src/baselines/rr_classifier.py`, RR-interval RF, `L=131072`):**
   - `val`: Macro-F1 `0.8701` | AUROC `0.9627` | Sens `0.8660` | Spec `0.8765` | `52.60 ms/win`
   - `test`: Macro-F1 `0.8704` | AUROC `0.9638` | Sens `0.8519` | Spec `0.9016` | `27.29 ms/win`
-- **Baseline B3 (`src/baselines/mamba_baseline.py`, untrained profile at `L=131072`, `B=1`, 102,850 params):**
+- **Baseline B3 (`src/baselines/mamba_baseline.py`, `L=131072`, 102,850 params):**
   - `pytest tests/test_models.py`: 2/2 PASSED (PatchEmbed + FullMamba CUDA fwd/bwd)
-  - Latency: `73.43 +/- 0.33 ms` | Peak VRAM: `541.03 MB` | NVML: `5443.44 mJ/inf` (`74.02 W`, 14 iters)
+  - Untrained profile (`B=1`): Latency `73.43 +/- 0.33 ms` | Peak VRAM `541.03 MB` | NVML `5443.44 mJ/inf` (`74.02 W`, 14 iters)
+  - VRAM fix: gradient checkpointing over `_selective_ssm_fn` + `chunk_size=16` + `bfloat16` scan (dropped `B=4` VRAM from 15.0 GB WDDM spillover to ~4.3 GB, 99% GPU util, 77.2 W)
+  - Trained 5 epochs (`configs/b3_mamba.yaml`, `lr=0.002`, `batch_size=4`, 4175.9s / 835.2s per epoch):
+    - `best_val` (epoch 4): Macro-F1 `0.9887` | AUROC `0.9996` | Sens `0.9811` | Spec `0.9979`
+    - `test`: Macro-F1 `0.9198` | AUROC `0.9921` | Sens `0.9525` | Spec `0.8808`

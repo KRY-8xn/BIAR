@@ -1,0 +1,13 @@
+run_name: "b3_full_mamba_131k"
+model_type: "mamba_baseline"
+win_len: 131072
+embed_dim: 64
+patch_size: 16
+n_layers: 3
+d_state: 16
+dropout: 0.1
+batch_size: 4
+epochs: 5
+lr: 0.002
+weight_decay: 0.01
+seed: 42

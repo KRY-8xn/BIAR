@@ -12,6 +12,7 @@ import math
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint
 
 
 def _hillis_steele_scan(a: torch.Tensor, u: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
@@ -90,6 +91,28 @@ def chunked_selective_scan(
     return h
 
 
+def _selective_ssm_fn(
+    x_ssm: torch.Tensor,
+    dt: torch.Tensor,
+    B: torch.Tensor,
+    C: torch.Tensor,
+    A: torch.Tensor,
+    D: torch.Tensor,
+    chunk_size: int,
+) -> torch.Tensor:
+    d_inner = x_ssm.shape[-1]
+    d_state = A.shape[-1]
+    dt_a = torch.clamp(dt.unsqueeze(-1) * A.view(1, 1, d_inner, d_state), min=-20.0)
+    a_bar = torch.exp(dt_a)  # (B, L, d_inner, d_state)
+    u_bar = dt.unsqueeze(-1) * B.unsqueeze(2) * x_ssm.unsqueeze(-1)  # (B, L, d_inner, d_state)
+    scan_dtype = torch.bfloat16 if x_ssm.is_cuda else x_ssm.dtype
+    h = chunked_selective_scan(
+        a_bar.to(scan_dtype), u_bar.to(scan_dtype), chunk_size=chunk_size
+    )
+    y = (h * C.unsqueeze(2).to(scan_dtype)).sum(dim=-1).float()
+    return y + x_ssm * D.view(1, 1, -1)
+
+
 class SSMBlock(nn.Module):
     """Mamba-style Selective State Space block with Pre-LayerNorm and residual."""
 
@@ -99,7 +122,7 @@ class SSMBlock(nn.Module):
         d_state: int = 16,
         d_conv: int = 4,
         expand: int = 2,
-        chunk_size: int = 64,
+        chunk_size: int = 16,
     ) -> None:
         super().__init__()
         self.d_model = d_model
@@ -162,12 +185,21 @@ class SSMBlock(nn.Module):
         dt = F.softplus(self.dt_proj(dt.to(orig_dtype)).float())  # (B, L, d_inner)
 
         A = -torch.exp(self.A_log.float())  # (d_inner, d_state), strictly negative
-        dt_a = torch.clamp(dt.unsqueeze(-1) * A.view(1, 1, self.d_inner, self.d_state), min=-20.0)
-        a_bar = torch.exp(dt_a)  # (B, L, d_inner, d_state)
-        u_bar = dt.unsqueeze(-1) * B.unsqueeze(2) * x_ssm.unsqueeze(-1)  # (B, L, d_inner, d_state)
-
-        h = chunked_selective_scan(a_bar, u_bar, chunk_size=self.chunk_size)
-        y = (h * C.unsqueeze(2)).sum(dim=-1) + x_ssm * self.D.float().view(1, 1, -1)
+        D = self.D.float()
+        if self.training and torch.is_grad_enabled():
+            y = checkpoint(
+                _selective_ssm_fn,
+                x_ssm,
+                dt,
+                B,
+                C,
+                A,
+                D,
+                self.chunk_size,
+                use_reentrant=False,
+            )
+        else:
+            y = _selective_ssm_fn(x_ssm, dt, B, C, A, D, self.chunk_size)
         y = y.to(orig_dtype)
 
         # Gated output projection + residual

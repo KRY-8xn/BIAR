@@ -1,0 +1,36 @@
+{
+  "run_name": "b3_full_mamba_131k",
+  "config": {
+    "run_name": "b3_full_mamba_131k",
+    "model_type": "mamba_baseline",
+    "win_len": 131072,
+    "embed_dim": 64,
+    "patch_size": 16,
+    "n_layers": 3,
+    "d_state": 16,
+    "dropout": 0.1,
+    "batch_size": 4,
+    "epochs": 5,
+    "lr": 0.002,
+    "weight_decay": 0.01,
+    "seed": 42
+  },
+  "n_params": 102850,
+  "best_epoch": 4,
+  "total_train_time_s": 4175.87,
+  "avg_epoch_time_s": 835.17,
+  "best_val": {
+    "macro_f1": 0.988691,
+    "auroc": 0.999599,
+    "sensitivity": 0.9811,
+    "specificity": 0.997942,
+    "loss": 0.030412
+  },
+  "test": {
+    "macro_f1": 0.919812,
+    "auroc": 0.992062,
+    "sensitivity": 0.952468,
+    "specificity": 0.880829,
+    "loss": 0.427501
+  }
+}
