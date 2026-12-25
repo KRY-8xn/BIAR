@@ -1,0 +1,60 @@
+{
+  "model": "B0_RR_RandomForest",
+  "win_len": 131072,
+  "sampling_rate": 128,
+  "features": [
+    "mean_rr",
+    "std_rr",
+    "cv_rr",
+    "rmssd",
+    "pnn50",
+    "median_rr",
+    "iqr_rr",
+    "min_rr",
+    "max_rr",
+    "hr_bpm",
+    "n_peaks"
+  ],
+  "n_estimators": 200,
+  "random_state": 42,
+  "train_windows": 4417,
+  "val_windows": 1068,
+  "test_windows": 933,
+  "fit_time_s": 0.3158,
+  "val_inference_ms_per_window": 52.6048,
+  "test_inference_ms_per_window": 27.2866,
+  "val": {
+    "macro_f1": 0.870094,
+    "auroc": 0.962703,
+    "sensitivity": 0.865979,
+    "specificity": 0.876543,
+    "tn": 426,
+    "fp": 60,
+    "fn": 78,
+    "tp": 504
+  },
+  "test": {
+    "macro_f1": 0.870381,
+    "auroc": 0.963795,
+    "sensitivity": 0.85192,
+    "specificity": 0.901554,
+    "tn": 348,
+    "fp": 38,
+    "fn": 81,
+    "tp": 466
+  },
+  "feature_importances": {
+    "mean_rr": 0.053552,
+    "std_rr": 0.064844,
+    "cv_rr": 0.078022,
+    "rmssd": 0.083843,
+    "pnn50": 0.210303,
+    "median_rr": 0.122371,
+    "iqr_rr": 0.107239,
+    "min_rr": 0.008478,
+    "max_rr": 0.149854,
+    "hr_bpm": 0.06222,
+    "n_peaks": 0.059274
+  },
+  "splits_path": "data/processed/splits.json"
+}

@@ -3,9 +3,9 @@
 - **Repo:** https://github.com/KRY-8xn/BIAR.git
 - **Local path:** `D:\IDP\BIAR`
 - **Goal:** BIAR long-ECG AF classification (Mamba primary, Transformer comparison)
-- **Phase:** Phase 2 (Data Pipeline Complete -> Ready for Baselines B0-B3)
-- **Completed:** Repo scaffold, `.gitignore` (anchored `/data/`), `README.md`, `configs/data.yaml` (`headline_len=131072` locked), `requirements.txt`, `AGENTS.md`, `scripts/check_env.py`, `src/data/inspect.py`, `src/data/pipeline.py`, `src/data/dataset.py`, `tests/test_pipeline.py`, `data/processed/splits.json`, `data/processed/windows_131072/`
-- **Pending:** Baselines B0-B3, BIAR-Mamba, BIAR-Transformer comparison, evaluation/reporting
+- **Phase:** Phase 2 (Baselines & Efficiency Harness)
+- **Completed:** Repo scaffold, `.gitignore` (anchored `/data/`), `README.md`, `configs/data.yaml` (`headline_len=131072` locked), `requirements.txt`, `AGENTS.md`, `scripts/check_env.py`, `src/data/inspect.py`, `src/data/pipeline.py`, `src/data/dataset.py`, `tests/test_pipeline.py`, `data/processed/splits.json`, `data/processed/windows_131072/`, `src/evaluation/efficiency.py`, `tests/test_efficiency.py`, `src/baselines/rr_classifier.py`, `experiments/results/b0_rr_metrics.json`
+- **Pending:** Baselines B1-B3, BIAR-Mamba, BIAR-Transformer comparison, evaluation/reporting
 - **Hardware notes:** Lenovo LOQ, NVIDIA GeForce RTX 4060 Laptop GPU (8.00 GB VRAM), 16GB RAM (Windows-native). Verified `.venv` at `D:\IDP\BIAR\.venv\Scripts\python.exe` (Python 3.12.10), PyTorch `2.14.1+cu126`, CUDA available: `True`, NVML Power: `1.37 W` (idle). All required packages installed (`wfdb 6.3.0`, `scipy 1.18.1`, `sklearn 1.10.0`, `yaml 6.0.5`, `tqdm 4.70.2`, `pynvml`, `matplotlib`, `pandas`, `pytest`). Verified data paths in `configs/data.yaml`: `data/ltafdb-1.0.0/files` (84 `.dat`, 84 `.hea`, 84 `.atr`) and `data/afdb-1.0.0/files` (23 `.dat`, 25 `.hea`, 25 `.atr` + 25 `.atr` in `old/`).
 - **LTAFDB inspection (84/84 records parsed, 0 failed, fs=128 Hz, purity=0.90):**
   - Rhythms (min): `(AFIB` 61853.59, `(N` 49712.89, `(SBR` 3334.86, `(AB` 579.51, `(B` 280.20, `(SVTA` 199.60, `(T` 102.63, `(VT` 24.29, `(IVR` 7.73, unlabeled 1540.70 (total 117636.00 min)
@@ -16,3 +16,7 @@
   - `test`: 12 records | 933 windows | AF=547 (58.6%) | Non-AF=386
   - `class_weights` (train only): `[1.049667, 0.954821]`
   - `pytest tests/test_pipeline.py`: 3/3 PASSED (batch load time 0.0180s)
+- **Efficiency harness (`tests/test_efficiency.py`):** 1/1 PASSED (dummy `nn.Linear(128,128)` on CUDA: `0.0622 +/- 0.0222 ms`, VRAM `8.22 MB`, NVML `0.2683 mJ/inf`, `8.07 W`).
+- **Baseline B0 (`src/baselines/rr_classifier.py`, RR-interval RF, `L=131072`):**
+  - `val`: Macro-F1 `0.8701` | AUROC `0.9627` | Sens `0.8660` | Spec `0.8765` | `52.60 ms/win`
+  - `test`: Macro-F1 `0.8704` | AUROC `0.9638` | Sens `0.8519` | Spec `0.9016` | `27.29 ms/win`
