@@ -1,0 +1,68 @@
+{
+  "model": "biar_mamba_r025_131k",
+  "ckpt": "experiments/results/biar_mamba_r025_131k_best.pt",
+  "max_samples": 200,
+  "seed": 42,
+  "fractions": [
+    0.0,
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5
+  ],
+  "group_raw_samples": 128,
+  "n_groups": 1024,
+  "results": {
+    "zero": {
+      "learned": {
+        "mean_true_class_prob": [
+          0.953657,
+          0.953557,
+          0.953395,
+          0.954211,
+          0.954877,
+          0.942115
+        ],
+        "deletion_auc": 0.952785
+      },
+      "random": {
+        "mean_true_class_prob": [
+          0.953657,
+          0.953588,
+          0.953451,
+          0.953054,
+          0.952274,
+          0.950887
+        ],
+        "deletion_auc": 0.952928
+      },
+      "sanity_pass": true
+    },
+    "local_mean": {
+      "learned": {
+        "mean_true_class_prob": [
+          0.953657,
+          0.953404,
+          0.946599,
+          0.903455,
+          0.892487,
+          0.863719
+        ],
+        "deletion_auc": 0.920927
+      },
+      "random": {
+        "mean_true_class_prob": [
+          0.953657,
+          0.953581,
+          0.953053,
+          0.947464,
+          0.927346,
+          0.910229
+        ],
+        "deletion_auc": 0.942677
+      },
+      "sanity_pass": true
+    }
+  }
+}
