@@ -1,0 +1,90 @@
+{
+  "win_len": 131072,
+  "seed": 42,
+  "splits_path": "data/processed/splits.json",
+  "test_windows": 933,
+  "baselines": {
+    "b7_beat_sync": {
+      "protocol": "equal_budget_r025_scorer_swap_on_trained_biar_mamba_ckpt",
+      "budget_r": 0.25,
+      "test": {
+        "macro_f1": 0.909509,
+        "auroc": 0.939022,
+        "sensitivity": 0.95064,
+        "specificity": 0.860104,
+        "tn": 332,
+        "fp": 54,
+        "fn": 27,
+        "tp": 520
+      }
+    },
+    "b1_cnn": {
+      "n_params": 89410,
+      "epochs": 5,
+      "best_epoch": 5,
+      "train_time_s": 28.4,
+      "peak_train_vram_mb": 48.24,
+      "best_val": {
+        "macro_f1": 0.929826,
+        "auroc": 0.991367,
+        "sensitivity": 0.957045,
+        "specificity": 0.899177,
+        "tn": 437,
+        "fp": 49,
+        "fn": 25,
+        "tp": 557
+      },
+      "test": {
+        "macro_f1": 0.92034,
+        "auroc": 0.963837,
+        "sensitivity": 0.994516,
+        "specificity": 0.826425,
+        "tn": 319,
+        "fp": 67,
+        "fn": 3,
+        "tp": 544
+      }
+    },
+    "b2_transformer": {
+      "probe": {
+        "n_params": 151426,
+        "batch_4": {
+          "oom": false,
+          "peak_vram_mb": 329.63,
+          "fwd_bwd_s": 0.3254
+        },
+        "batch_1": {
+          "oom": false,
+          "peak_vram_mb": 101.25,
+          "fwd_bwd_s": 0.0564
+        }
+      },
+      "n_params": 151426,
+      "epochs": 5,
+      "best_epoch": 4,
+      "train_time_s": 1283.37,
+      "peak_train_vram_mb": 330.8,
+      "best_val": {
+        "macro_f1": 0.961493,
+        "auroc": 0.97706,
+        "sensitivity": 0.93299,
+        "specificity": 0.995885,
+        "tn": 484,
+        "fp": 2,
+        "fn": 39,
+        "tp": 543
+      },
+      "test": {
+        "macro_f1": 0.849801,
+        "auroc": 0.943879,
+        "sensitivity": 0.802559,
+        "specificity": 0.919689,
+        "tn": 355,
+        "fp": 31,
+        "fn": 108,
+        "tp": 439
+      },
+      "status": "trained"
+    }
+  }
+}
