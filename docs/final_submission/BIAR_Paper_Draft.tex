@@ -1,0 +1,195 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{xcolor}
+
+\title{BIAR: Budgeted Importance-Aware Adaptive Resolution for Long-ECG Atrial Fibrillation Classification}
+
+\author{
+\IEEEauthorblockN{Aviral Gupta, Aviral Pathak, Akash Ashish Paul}
+\IEEEauthorblockA{School of Computer Science and Engineering, Vellore Institute of Technology (VIT), Vellore, India\\
+Faculty Guide: Narayanamoorthi M \quad|\quad BACSE291 IDP\\
+Code: \url{https://github.com/KRY-8xn/BIAR} \quad|\quad Review 2 Tag: \texttt{review2-mvp} (\texttt{73f3b0e})}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Long-term Holter electrocardiogram (ECG) monitoring produces ultra-long single-lead sequences in which uniform full-resolution processing imposes high latency, memory, and energy costs. At 128\,Hz, a 17.07-minute window spans 131,072 samples (8,192 patches at patch size 16), exhausting commodity GPU memory under naive pure-PyTorch selective state space model (SSM) scans. We introduce \textbf{BIAR} (\emph{Budgeted Importance-Aware Adaptive Resolution}), a signal-only routing module placed ahead of sequence backbones. BIAR groups consecutive patches into 1-second blocks, scores each block without label access, retains the top-$r$ fraction at full resolution via a straight-through top-$k$ estimator, and merges remaining blocks into temporally ordered coarse tokens with a 3-part positional encoding. On PhysioNet LTAFDB (84/84 records, 6,418 pure 131K-sample windows, leak-free 59/13/12 record-level split), \textbf{BIAR-Mamba} ($r{=}0.25$, 2,816 tokens, $-65.6\%$) matches full-resolution Mamba across three seeds ($0.9202{\pm}0.0023$ vs.\ $0.9198$ Macro-F1; $0.9806{\pm}0.0064$ AUROC) while achieving \textbf{5.4$\times$ lower latency} (13.61 vs.\ 73.43\,ms), \textbf{3.2$\times$ lower peak VRAM} (167.39 vs.\ 541.03\,MB), \textbf{6.5$\times$ lower GPU energy} (835.03 vs.\ 5,443.44\,mJ/inf), and \textbf{2.9$\times$ faster training} (24.1 vs.\ 69.6\,min). BIAR outperforms all equal-budget heuristics (uniform, random, energy, beat-synchronous), lifts a full-resolution Transformer by $+3.81$ Macro-F1 points (5.9$\times$ faster), passes all four deletion/insertion faithfulness checks ($N{=}200$), and transfers zero-shot to PhysioNet AFDB (23/23 records, 718 windows; $0.8623$ Macro-F1, $0.9610$ AUROC). \emph{Note: BIAR's importance map is strictly a computational budget allocation tool, not a clinical diagnostic explanation.}
+\end{abstract}
+
+\begin{IEEEkeywords}
+Atrial fibrillation, long-sequence ECG, adaptive resolution, state space models, Mamba, efficient deep learning.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Atrial fibrillation (AF) detection over ambulatory Holter recordings requires capturing irregular rhythm dynamics across long temporal horizons [CITE: petrutiu2007ltafdb]. Processing 17.07-minute single-lead windows ($L{=}131{,}072$ samples at 128\,Hz) at uniform fine resolution wastes compute on repetitive background segments, while aggressive downsampling risks blurring QRS morphology. Classical RR-interval features paired with tree ensembles [CITE: classic_rr_af_detection] are fast but ignore raw morphology and depend on peak detection quality. Deep 1D CNNs [CITE: cardiologist_level_cnn_ecg] extract local motifs efficiently yet lack explicit long-horizon state tracking. Transformers [CITE: vaswani2017attention] offer global context at quadratic attention cost, motivating structured and selective state space models (SSMs) such as S4 [CITE: gu2022s4] and Mamba [CITE: gu2023mamba].
+
+Motivated by token merging [CITE: bolya2023tome], we propose \textbf{BIAR}, a budgeted, signal-only adaptive resolution front end that merges uninformative ECG segments rather than discarding them. Our contributions are:
+\begin{enumerate}
+    \item A Windows-native, pure-PyTorch selective SSM using a two-level chunked parallel scan in \texttt{bfloat16} with gradient checkpointing, reducing $B{=}4$ training VRAM from 15.0\,GB spillover to ${\sim}4.3$\,GB on an 8\,GB RTX 4060 Laptop GPU.
+    \item A differentiable signal-only scorer and straight-through top-$k$ router with coarse merging and 3-part positional encoding, cutting tokens by 65.6\% ($8{,}192{\rightarrow}2{,}816$) at $r{=}0.25$.
+    \item A leak-free benchmark on LTAFDB comparing B0--B7, \textsc{BIAR-Transformer}, an $r$-budget sweep, 3-seed stability, deletion/insertion faithfulness, and zero-shot AFDB transfer.
+\end{enumerate}
+
+\section{Method}
+Given a normalized window $\mathbf{x}\in\mathbb{R}^{B\times 1\times N}$ ($N{=}131{,}072$), non-overlapping patch embedding (\texttt{Conv1d} with kernel and stride $p{=}16$, followed by \texttt{LayerNorm}) produces $P{=}8{,}192$ tokens of dimension $D{=}64$.
+
+\subsection{Grouping and Signal-Only Scoring}
+Consecutive patches are reshaped into $G{=}P/g{=}1{,}024$ one-second groups $\mathbf{X}_g\in\mathbb{R}^{B\times G\times g\times D}$ ($g{=}8$, 128 raw samples per group). A lightweight scorer—never exposed to labels—applies depthwise \texttt{Conv1d} ($k{=}3$), GELU, \texttt{LayerNorm}, mean pooling over $g$, and a two-layer MLP with sigmoid output to yield $\mathbf{s}\in[0,1]^{B\times G}$.
+
+\subsection{Budgeted Straight-Through Router}
+For budget ratio $r\in(0,1]$, BIAR selects $k{=}\lceil rG\rceil$ groups ($k{=}256$ at $r{=}0.25$). Let $\mathbf{m}\in\{0,1\}^{B\times G}$ be the hard top-$k$ mask. To backpropagate gradients into the scorer, we apply a straight-through estimator:
+\begin{equation}
+    \tilde{\mathbf{m}} = \mathbf{m} + \bigl(\mathbf{s} - \operatorname{sg}(\mathbf{s})\bigr),
+\end{equation}
+where $\operatorname{sg}(\cdot)$ denotes stop-gradient. Selected groups remain as $g$ fine tokens gated by $\tilde{m}_{b,j}$; remaining $G{-}k$ groups are condensed via coarse merging:
+\begin{equation}
+    \mathbf{c}_{b,j} = \operatorname{LayerNorm}\!\left(W_c\bigl[\operatorname{mean}(\mathbf{X}_{g,b,j}) \,\|\, \operatorname{max}(\mathbf{X}_{g,b,j})\bigr] + b_c\right),
+\end{equation}
+gated by $1{-}\tilde{m}_{b,j}$. Each output token receives a 3-part positional encoding:
+\begin{equation}
+    \mathbf{p} = W_{\text{pos}}\!\begin{bmatrix} j/G \\ \text{span} \\ \mathbb{1}_{\text{fine}} \end{bmatrix},
+\end{equation}
+with $(\text{span},\mathbb{1}_{\text{fine}})=(1/g,1)$ for fine tokens and $(1,0)$ for coarse tokens. Sorting by original temporal key produces a dense tensor of fixed length $L_{\text{red}}{=}kg{+}(G{-}k)$ ($2{,}816$ at $r{=}0.25$) in strict ascending temporal order.
+
+\subsection{Pure-PyTorch Chunked Selective SSM \& Loss}
+Our Mamba-style \texttt{SSMBlock} ($D{=}64$, $d_{\text{state}}{=}16$, $d_{\text{conv}}{=}4$, expansion $2$) computes the discrete selective recurrence:
+\begin{equation}
+    \mathbf{h}_t = \bar{\mathbf{a}}_t \odot \mathbf{h}_{t-1} + \bar{\mathbf{u}}_t, \qquad \bar{\mathbf{a}}_t = \exp\!\bigl(\max(\Delta_t A,\,-20)\bigr),
+\end{equation}
+via a two-level chunked Hillis--Steele parallel prefix scan (\texttt{chunk\_size}$=16$) executed in \texttt{bfloat16} inside \texttt{torch.utils.checkpoint.checkpoint}. Models are trained with class-weighted cross-entropy plus budget regularization:
+\begin{equation}
+    \mathcal{L} = \mathcal{L}_{\text{CE}}(\hat{\mathbf{y}}, y; \mathbf{w}_{\text{train}}) + \lambda_{\text{budget}}\bigl(\bar{\mathbf{s}} - r\bigr)^2, \quad \lambda_{\text{budget}}{=}0.1.
+\end{equation}
+
+\section{Experimental Setup}
+We evaluate on PhysioNet LTAFDB [CITE: petrutiu2007ltafdb] (84/84 records parsed, 128\,Hz, 117,636\,min) accessed via WFDB [CITE: goldberger2000physionet]. Non-overlapping $L{=}131{,}072$ windows with $\ge 90\%$ rhythm purity yield 6,418 windows (3,442 \texttt{(AFIB}, 2,976 non-AF; 53.6\% AF). Record-level splits (\texttt{seed=42}) assign 59 train (4,417 windows, 52.4\% AF), 13 validation (1,068 windows, 54.5\% AF), and 12 test records (933 windows, 58.6\% AF). Window extraction occurs strictly after splitting; an automated \texttt{leakage\_test()} asserts zero record overlap before every run. Each window undergoes robust normalization $(x{-}\text{median})/(\text{IQR}{+}10^{-6})$, clipped to $[-10,10]$.
+
+All neural models train for 5 epochs with AdamW ($\text{lr}{=}0.002$, weight decay $0.01$), cosine decay, gradient clipping $1.0$, batch size $4$, and \texttt{bfloat16} AMP on a single RTX 4060 Laptop GPU (8\,GB VRAM, Windows 11, Python 3.12.10, PyTorch 2.14.1+cu126). Train-only class weights are $[1.049667, 0.954821]$. Inference latency (5 warm-up, 20 synchronized runs), peak VRAM, and NVML GPU energy ($\ge 1.0$\,s sampling at 50\,ms) are profiled at $B{=}1$.
+
+\section{Results}
+\subsection{Headline Benchmark and Efficiency}
+Table~\ref{tab:main} summarizes all evaluated models on the 12-record test split (933 windows). Equal-budget baselines B4--B7 swap only the importance scorer on the trained BIAR-Mamba ($r{=}0.25$) checkpoint; learned scoring outperforms every heuristic on both Macro-F1 and AUROC. BIAR also improves the Transformer backbone by $+3.81$ Macro-F1 points over B2 ($0.8879$ vs.\ $0.8498$) while cutting training time $5.9\times$ ($216.4$ vs.\ $1{,}283.4$\,s).
+
+\begin{table}[t]
+\centering
+\caption{Test Results on LTAFDB ($L{=}131{,}072$, 933 Windows, \texttt{seed=42}).}
+\label{tab:main}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lccccccc}
+\toprule
+Model & $r$ & Tokens & Params & F1 & AUROC & Sens & Spec \\
+\midrule
+B0: RR+RF & -- & 11 feat & -- & 0.8704 & 0.9638 & 0.8519 & 0.9016 \\
+B1: 1D CNN & -- & raw & 89,410 & 0.9203 & 0.9638 & 0.9945 & 0.8264 \\
+B2: Transformer & 1.00 & 8,192 & 151,426 & 0.8498 & 0.9439 & 0.8026 & 0.9197 \\
+B3: Full Mamba & 1.00 & 8,192 & 102,850 & 0.9198 & \textbf{0.9921} & 0.9525 & 0.8808 \\
+\midrule
+B4: Uniform$^{\dagger}$ & 0.25 & 2,816 & 113,987 & 0.9175 & 0.9705 & 0.9525 & 0.8756 \\
+B5: Random$^{\dagger}$ & 0.25 & 2,816 & 113,987 & 0.9197 & 0.9656 & 0.9543 & 0.8782 \\
+B6: Energy$^{\dagger}$ & 0.25 & 2,816 & 113,987 & 0.9164 & 0.9379 & 0.9525 & 0.8731 \\
+B7: Beat-Sync$^{\dagger}$ & 0.25 & 2,816 & 113,987 & 0.9095 & 0.9390 & 0.9506 & 0.8601 \\
+\midrule
+BIAR-Transf. & 0.25 & 2,816 & 162,563 & 0.8879 & 0.9554 & 0.9397 & 0.8264 \\
+\textbf{BIAR-Mamba} & \textbf{0.25} & \textbf{2,816} & \textbf{113,987} & \textbf{0.9220} & 0.9743 & \textbf{0.9543} & \textbf{0.8834} \\
+\bottomrule
+\multicolumn{8}{l}{\footnotesize $^{\dagger}$Controlled zero-shot scorer swap on trained BIAR-Mamba ($r{=}0.25$) backbone.}
+\end{tabular}
+}
+\end{table}
+
+Table~\ref{tab:eff} isolates $B{=}1$ GPU inference efficiency from training cost. At $r{=}0.25$, BIAR-Mamba delivers \textbf{5.4$\times$ lower latency}, \textbf{3.2$\times$ lower peak inference VRAM}, \textbf{6.5$\times$ lower NVML energy}, and \textbf{2.9$\times$ faster training}.
+
+\begin{table}[t]
+\centering
+\caption{Efficiency Comparison: Full Mamba (B3) vs.\ BIAR-Mamba ($r{=}0.25$).}
+\label{tab:eff}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lccccc}
+\toprule
+Model & Tokens & Latency (ms) & VRAM (MB) & Energy (mJ) & Train (min) \\
+\midrule
+B3: Full Mamba & 8,192 & $73.43{\pm}0.33$ & 541.03 & 5,443.44 & 69.6 \\
+BIAR-Mamba & \textbf{2,816} & $\mathbf{13.61{\pm}0.94}$ & \textbf{167.39} & \textbf{835.03} & \textbf{24.1} \\
+\midrule
+Reduction/Gain & $-65.6\%$ & \textbf{5.4$\times$} & \textbf{3.2$\times$} & \textbf{6.5$\times$} & \textbf{2.9$\times$} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{Budget Sweep and Multi-Seed Stability}
+Table~\ref{tab:sweep} reports the BIAR-Mamba budget sweep ($r\in\{0.10,0.25,0.50,1.00\}$) and 3-seed stability ($\{42,100,202\}$). Although $r{=}0.10$ achieved $0.9221$ Macro-F1 on \texttt{seed=42}, 3-seed evaluation reveals $4.6\times$ higher Macro-F1 standard deviation ($\pm 0.0104$ vs.\ $\pm 0.0023$) and lower mean F1 and AUROC. We therefore select \textbf{$r{=}0.25$} as the robust operating point.
+
+\begin{table}[t]
+\centering
+\caption{BIAR-Mamba Budget Sweep (\texttt{seed=42}) and 3-Seed Summary.}
+\label{tab:sweep}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lcccc}
+\toprule
+Config & Tokens & Train (s) & Macro-F1 & AUROC \\
+\midrule
+$r{=}0.10$ (seed 42) & 1,745 & 955.2 & 0.9221 & 0.9867 \\
+$r{=}0.25$ (seed 42) & 2,816 & 1,446.1 & 0.9220 & 0.9743 \\
+$r{=}0.50$ (seed 42) & 4,608 & 2,341.4 & 0.9093 & 0.9862 \\
+$r{=}1.00$ (seed 42) & 8,192 & 4,192.1 & 0.9174 & 0.9770 \\
+\midrule
+$r{=}0.10$ (3-seed) & 1,745 & -- & $0.9107{\pm}0.0104$ & $0.9682{\pm}0.0161$ \\
+\textbf{$r{=}0.25$ (3-seed)} & \textbf{2,816} & -- & $\mathbf{0.9202{\pm}0.0023}$ & $\mathbf{0.9806{\pm}0.0064}$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\section{Faithfulness and Transfer Analysis}
+Table~\ref{tab:faith} evaluates the learned scorer against random group ordering across 200 deterministically sampled test windows (masking fractions 0--50\%). All four checks pass. Local-mean masking isolates a clearer gap than zero masking because replacing 1-second ECG segments with flat zeros introduces sharp step-edge discontinuities.
+
+\begin{table}[t]
+\centering
+\caption{Faithfulness AUC ($N{=}200$ Test Windows, \texttt{seed=42}).}
+\label{tab:faith}
+\begin{tabular}{lcccc}
+\toprule
+Test (Direction) & Mode & Learned & Random & Gap \\
+\midrule
+Deletion ($\downarrow$) & zero & 0.9528 & 0.9529 & $-0.0001$ \\
+Deletion ($\downarrow$) & local mean & \textbf{0.9209} & 0.9427 & $\mathbf{-0.0218}$ \\
+Insertion ($\uparrow$) & zero & \textbf{0.8734} & 0.8453 & $\mathbf{+0.0281}$ \\
+Insertion ($\uparrow$) & local mean & \textbf{0.8494} & 0.8135 & $\mathbf{+0.0359}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../../experiments/results/deletion_curve.png}
+\caption{Deletion faithfulness curve ($N{=}200$ test windows) comparing learned scoring vs.\ random ordering under zero and local-mean masking.}
+\label{fig:deletion}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../../experiments/results/ecg_importance_example.png}
+\caption{BIAR-Mamba ($r{=}0.25$) compute allocation on Test AF Window \#174 ($P(\text{AF}){=}0.9988$, 25.0\% fine groups). \emph{This map allocates token budget and is not a clinical diagnostic explanation.}}
+\label{fig:ecg}
+\end{figure}
+
+\textbf{Zero-Shot Cross-Dataset Transfer (AFDB):} Without fine-tuning, BIAR-Mamba ($r{=}0.25$) was evaluated on PhysioNet AFDB [CITE: moody1983afdb] (23/23 records, resampled 250$\rightarrow$128\,Hz, 718 pure 131K windows, 38.4\% AF), achieving \textbf{0.8623 Macro-F1}, \textbf{0.9610 AUROC}, \textbf{0.9058 sensitivity}, and \textbf{0.8416 specificity}.
+
+\section{Limitations}
+First, multi-seed testing was conducted on one locked 59/13/12 record split; 3-fold record-level CV remains future work to keep \texttt{splits.json} immutable. Second, BIAR-Mamba ($r{=}0.25$) exhibits a modest AUROC calibration gap vs.\ B3 ($0.9806{\pm}0.0064$ vs.\ $0.9921$). Third, AFDB zero-shot F1 reflects prevalence shift (38.4\% vs.\ 58.6\%) and resampling artifacts despite high AUROC ($0.9610$). Fourth, equal-budget baselines B4--B7 used controlled scorer swaps rather than full end-to-end retraining, and $B{=}1$ profiles used untrained weights (architecturally identical FLOPs/memory). Finally, \textbf{BIAR's importance map is strictly a computational budget allocation mechanism, not a clinical explanation}.
+
+\section{Conclusion}
+BIAR demonstrates that signal-only, budgeted fine-to-coarse adaptive resolution enables efficient 17-minute ECG AF classification on commodity 8\,GB GPUs. At $r{=}0.25$, BIAR-Mamba matches full-resolution Mamba across three seeds while cutting tokens by 65.6\%, latency by 5.4$\times$, peak VRAM by 3.2$\times$, GPU energy by 6.5$\times$, and training time by 2.9$\times$. Future work will incorporate 3-fold CV, statistical significance testing, temperature calibration, and sample-adaptive budget allocation.
+
+\section*{References}
+\noindent\textit{Note: Replace \texttt{[CITE: ...]} markers with verified BibTeX entries before camera-ready submission.}
+
+\end{document}
