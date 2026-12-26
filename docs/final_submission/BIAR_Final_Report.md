@@ -31,11 +31,11 @@ Atrial fibrillation (AF) is frequently paroxysmal and interspersed with long str
 ## 2. Literature Positioning
 
 Long-ECG AF detection spans three major paradigms:
-- **Classical RR-Interval Methods:** Hand-crafted heart-rate variability and RR-interval irregularity statistics paired with tree ensembles `[CITE: classic_rr_af_detection]`. These are lightweight and interpretable but sensitive to QRS peak detection errors and ignore raw waveform morphology.
-- **Convolutional & Transformer Backbones:** Deep 1D CNNs achieve strong local feature extraction `[CITE: cardiologist_level_cnn_ecg]`, while Transformers capture global context via self-attention `[CITE: vaswani2017attention]` at quadratic attention cost in raw sequence length.
-- **State Space Models (SSMs) & Adaptive Tokenization:** Structured SSMs such as S4 `[CITE: gu2022s4]` and selective SSMs such as Mamba (`\cite{gu2023mamba}`, arXiv:2312.00752) offer linear-time sequence modeling. Token merging and adaptive resolution methods in vision and sequence modeling `[CITE: bolya2023tome]` reduce compute by condensing redundant tokens.
+- **Classical RR-Interval Methods:** Hand-crafted heart-rate variability and RR-interval irregularity statistics (`classic_rr_af_detection`, Dash et al., 2009). These are lightweight and interpretable but sensitive to QRS peak detection errors and ignore raw waveform morphology.
+- **Convolutional & Transformer Backbones:** Deep 1D CNNs achieve strong local feature extraction (`cardiologist_level_cnn_ecg`, Hannun et al., 2019), while Transformers capture global context via self-attention (`vaswani2017attention`, Vaswani et al., 2017) at quadratic attention cost in raw sequence length.
+- **State Space Models (SSMs) & Adaptive Tokenization:** Structured SSMs such as S4 (`gu2022s4`, Gu et al., 2022) and selective SSMs such as Mamba (`gu2023mamba`, arXiv:2312.00752) offer linear-time sequence modeling. Token merging and adaptive resolution methods (`bolya2023tome`, Bolya et al., 2023) reduce compute by condensing redundant tokens.
 
-**BIAR's Positioning:** Rather than modifying the sequence backbone kernel or dropping tokens, BIAR places a lightweight, signal-only, *budgeted fine-to-coarse merging* stage ahead of standard SSM or Transformer backbones, directly addressing practical memory, latency, and energy budgets on ultra-long single-lead ECGs. Dataset references: PhysioNet LTAFDB (`petrutiu2007ltafdb`, `ltafdb_physionet`) and AFDB (`moody1983afdb`, `afdb_physionet`) accessed via PhysioNet/WFDB (`pollard2026physionet`; legacy WFDB placeholder `[CITE: goldberger2000physionet]`).
+**BIAR's Positioning:** Rather than modifying the sequence backbone kernel or dropping tokens, BIAR places a lightweight, signal-only, *budgeted fine-to-coarse merging* stage ahead of standard SSM or Transformer backbones, directly addressing practical memory, latency, and energy budgets on ultra-long single-lead ECGs. Dataset references: PhysioNet LTAFDB (`petrutiu2007ltafdb`, `ltafdb_physionet`) and AFDB (`moody1983afdb`, `afdb_physionet`) accessed via PhysioNet/WFDB (`goldberger2000physionet`, `pollard2026physionet`).
 
 ---
 
@@ -249,9 +249,8 @@ BIAR proves that **signal-only, budgeted fine-to-coarse adaptive resolution** en
 
 ---
 
-## References (Synced with `docs/final_submission/references.bib`)
+## References (Synced with `docs/final_submission/references.bib` — 13 Active Entries)
 
-### Core Entries Present in `references.bib`
 - `gu2023mamba` — Gu & Dao (2023), *Mamba: Linear-Time Sequence Modeling with Selective State Spaces*, arXiv:2312.00752.
 - `bengio2013ste` — Bengio, Léonard & Courville (2013), *Estimating or Propagating Gradients Through Stochastic Neurons for Conditional Computation*, arXiv:1308.3432.
 - `ltafdb_physionet` — *Long Term AF Database*, PhysioNet, DOI: `10.13026/C2QG6Q` *(verify full author list/year before camera-ready)*.
@@ -259,11 +258,9 @@ BIAR proves that **signal-only, budgeted fine-to-coarse adaptive resolution** en
 - `afdb_physionet` — *MIT-BIH Atrial Fibrillation Database*, PhysioNet, DOI: `10.13026/C2MW2D` *(verify full author list/year before camera-ready)*.
 - `moody1983afdb` — Moody & Mark (1983), *Computers in Cardiology* *(verify volume and pages before camera-ready)*.
 - `pollard2026physionet` — *Nature Health* (2026), DOI: `10.1038/s44360-026-00096-z` *(verify exact title, author list, volume, issue, pages before camera-ready)*.
-
-### Remaining Unresolved `[CITE: ...]` Placeholders (Commented Stubs in `references.bib`)
-- `[CITE: classic_rr_af_detection]`
-- `[CITE: cardiologist_level_cnn_ecg]`
-- `[CITE: vaswani2017attention]`
-- `[CITE: gu2022s4]`
-- `[CITE: bolya2023tome]`
-- `[CITE: goldberger2000physionet]`
+- `classic_rr_af_detection` — Dash, Chon, Lu & Raeder (2009), *Automatic Real Time Detection of Atrial Fibrillation*, *Annals of Biomedical Engineering*, 37(9):1701–1709, DOI: `10.1007/s10439-009-9740-z`.
+- `cardiologist_level_cnn_ecg` — Hannun et al. (2019), *Cardiologist-level arrhythmia detection and classification in ambulatory electrocardiograms using a deep neural network*, *Nature Medicine*, 25(1):65–69, DOI: `10.1038/s41591-018-0268-3`.
+- `vaswani2017attention` — Vaswani et al. (2017), *Attention Is All You Need*, *NeurIPS 2017*, arXiv:1706.03762.
+- `gu2022s4` — Gu, Goel & Ré (2022), *Efficiently Modeling Long Sequences with Structured State Spaces*, *ICLR 2022*, arXiv:2111.00396.
+- `bolya2023tome` — Bolya et al. (2023), *Token Merging: Your ViT But Faster*, *ICLR 2023*, arXiv:2210.09461.
+- `goldberger2000physionet` — Goldberger et al. (2000), *PhysioBank, PhysioToolkit, and PhysioNet: Components of a New Research Resource for Complex Physiologic Signals*, *Circulation*, 101(23):e215–e220, DOI: `10.1161/01.cir.101.23.e215`.

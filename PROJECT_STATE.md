@@ -63,4 +63,4 @@
     - `local_mean`: Learned **`0.8494`** vs Random **`0.8135`** (**PASS**, +0.0359)
   - AFDB zero-shot (`23/23` records, resampled 250→128 Hz, `718` pure 131K windows, `38.4%` AF): Macro-F1 **`0.8623`** | AUROC **`0.9610`** | Sens `0.9058` | Spec `0.8416`
 - **Final Summary:** `docs/BIAR_Final_Summary.md` (consolidated B0–B7, BIAR-Transformer, r-sweep, 3-seed stats recommending `r=0.25`, deletion/insertion faithfulness, AFDB zero-shot; notes `review2-mvp` @ `73f3b0e` remains frozen)
-- **Final Documentation Deliverables:** `docs/final_submission/BIAR_Final_Report.md`, `docs/final_submission/BIAR_Paper_Draft.tex` (IEEEtran two-column LaTeX draft; PDF compilation skipped — no `pdflatex`/`tectonic`/`xelatex` installed), `docs/final_submission/references.bib` (7 core BibTeX entries + 6 commented placeholder stubs)
+- **Final Documentation Deliverables:** `docs/final_submission/BIAR_Final_Report.md`, `docs/final_submission/BIAR_Paper_Draft.tex` (IEEEtran two-column LaTeX draft; PDF compilation skipped — no `pdflatex`/`tectonic`/`xelatex` installed), `docs/final_submission/references.bib` (13 active BibTeX entries, 0 unresolved `[CITE: ...]` stubs)
