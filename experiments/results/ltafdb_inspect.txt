@@ -1,0 +1,38 @@
+LTAFDB Dataset Inspection Report
+========================================================================
+Directory: data/ltafdb-1.0.0/files
+Config sampling_rate: 128 Hz | Observed header fs: [128.0]
+Purity threshold: 0.90
+Records found (.hea): 84
+Records parsed: 84
+Failed/skipped records: 0
+
+Unique aux_note rhythm labels (total minutes):
+  (AFIB          61853.59 min  [AF (1)]
+  (N             49712.89 min  [non-AF (0)]
+  (SBR            3334.86 min  [non-AF (0)]
+  (AB              579.51 min  [non-AF (0)]
+  (B               280.20 min  [non-AF (0)]
+  (SVTA            199.60 min  [non-AF (0)]
+  (T               102.63 min  [non-AF (0)]
+  (VT               24.29 min  [non-AF (0)]
+  (IVR               7.73 min  [non-AF (0)]
+  (unlabeled)     1540.70 min  [ignored]
+  TOTAL         117636.00 min
+
+Other non-rhythm aux_note tokens observed (count):
+  PSE          5224
+  MISSB        511
+  M            133
+   Aux        84
+  MB           7
+
+Candidate Window Length Summary (non-overlapping):
+-----------------------------------------------------------------------
+       L | Duration | Eligible |      AF |  Non-AF |    AF% | Discarded
+-----------------------------------------------------------------------
+    4096 |    32.0s |   212617 |  113064 |   99553 |  53.2% |      7919
+   16384 |    2.13m |    52672 |   28101 |   24571 |  53.4% |      2442
+   65536 |    8.53m |    12942 |    6926 |    6016 |  53.5% |       796
+  131072 |   17.07m |     6418 |    3442 |    2976 |  53.6% |       436
+-----------------------------------------------------------------------
