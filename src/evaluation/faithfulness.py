@@ -56,6 +56,99 @@ def mask_groups(
     return xv.view(bsz, chans, sig_len)
 
 
+def insert_groups(
+    x: torch.Tensor,
+    group_indices: torch.Tensor,
+    group_raw_len: int,
+    mode: str,
+) -> torch.Tensor:
+    """Start from a fully masked baseline and restore only the selected top-ranked groups."""
+    bsz, chans, sig_len = x.shape
+    n_groups = sig_len // group_raw_len
+    xv = x.view(bsz, chans, n_groups, group_raw_len)
+    if mode == "zero":
+        base = torch.zeros_like(xv)
+    elif mode == "local_mean":
+        base = xv.mean(dim=-1, keepdim=True).expand_as(xv).clone()
+    else:
+        raise ValueError(f"Unknown masking mode: {mode}")
+    if group_indices.numel() > 0:
+        base[:, :, group_indices, :] = xv[:, :, group_indices, :]
+    return base.view(bsz, chans, sig_len)
+
+
+@torch.no_grad()
+def run_insertion_test(
+    model: torch.nn.Module,
+    test_ds,
+    device: torch.device,
+    group_raw_len: int = 128,
+    n_groups: int = 1024,
+    max_samples: int = 200,
+    seed: int = 42,
+    fractions: List[float] | None = None,
+) -> Dict:
+    """Evaluate Insertion AUC (higher = more faithful; Learned > Random)."""
+    fracs = fractions if fractions is not None else FRACTIONS
+    fracs_arr = np.asarray(fracs, dtype=np.float64)
+    use_amp = device.type == "cuda"
+
+    model.eval()
+    n_total = len(test_ds)
+    rng = np.random.default_rng(seed)
+    chosen_idx = rng.permutation(n_total)[: min(max_samples, n_total)]
+
+    modes = ("zero", "local_mean")
+    strategies = ("learned", "random")
+    curves: Dict[str, Dict[str, List[List[float]]]] = {
+        mode: {strat: [[] for _ in fracs] for strat in strategies}
+        for mode in modes
+    }
+
+    for sample_i in tqdm(chosen_idx, desc=f"Insertion test (N={len(chosen_idx)})"):
+        sig, lbl = test_ds[int(sample_i)]
+        x = sig.unsqueeze(0).to(device)
+        true_cls = int(lbl.item())
+
+        with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
+            _logits, scores, _ = model(x, return_aux=True)
+
+        learned_order = torch.argsort(scores[0].float(), descending=True)
+        rand_perm = torch.tensor(rng.permutation(n_groups), dtype=torch.long, device=device)
+        orders = {"learned": learned_order, "random": rand_perm}
+
+        for mode in modes:
+            for strat in strategies:
+                order = orders[strat]
+                for fi, frac in enumerate(fracs):
+                    k_ins = int(round(frac * n_groups))
+                    x_ins = insert_groups(x, order[:k_ins], group_raw_len, mode=mode)
+                    with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
+                        logits_i = model(x_ins, return_aux=False)
+                    prob_i = float(torch.softmax(logits_i.float(), dim=-1)[0, true_cls].item())
+                    curves[mode][strat][fi].append(prob_i)
+
+    out: Dict = {
+        "max_samples": int(len(chosen_idx)),
+        "seed": int(seed),
+        "fractions": fracs,
+        "results": {},
+    }
+    for mode in modes:
+        out["results"][mode] = {}
+        for strat in strategies:
+            means = np.array([float(np.mean(vals)) for vals in curves[mode][strat]])
+            auc_norm = _trapz(means, fracs_arr) / float(fracs_arr[-1])
+            out["results"][mode][strat] = {
+                "mean_true_class_prob": [round(float(v), 6) for v in means],
+                "insertion_auc": round(float(auc_norm), 6),
+            }
+        l_auc = out["results"][mode]["learned"]["insertion_auc"]
+        r_auc = out["results"][mode]["random"]["insertion_auc"]
+        out["results"][mode]["sanity_pass"] = bool(l_auc > r_auc)
+    return out
+
+
 @torch.no_grad()
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Faithfulness Deletion Test on BIAR-Mamba.")

@@ -1,0 +1,213 @@
+{
+  "protocol": "locked_59_13_12_split_multiseed_no_resplit",
+  "note_3fold_cv": "3-fold record CV requires generating alternate splits outside locked data/processed/splits.json; kept splits.json untouched per standing rules.",
+  "seeds": [
+    42,
+    100,
+    202
+  ],
+  "b3_full_mamba_ref_seed42": {
+    "macro_f1": 0.919812,
+    "auroc": 0.992062,
+    "sensitivity": 0.952468,
+    "specificity": 0.880829,
+    "loss": 0.427501
+  },
+  "insertion_auc": {
+    "max_samples": 200,
+    "seed": 42,
+    "fractions": [
+      0.0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5
+    ],
+    "results": {
+      "zero": {
+        "learned": {
+          "mean_true_class_prob": [
+            0.536168,
+            0.790777,
+            0.931452,
+            0.949071,
+            0.95135,
+            0.952416
+          ],
+          "insertion_auc": 0.873389
+        },
+        "random": {
+          "mean_true_class_prob": [
+            0.536168,
+            0.71974,
+            0.876581,
+            0.937017,
+            0.949524,
+            0.951127
+          ],
+          "insertion_auc": 0.845302
+        },
+        "sanity_pass": true
+      },
+      "local_mean": {
+        "learned": {
+          "mean_true_class_prob": [
+            0.492157,
+            0.777298,
+            0.898842,
+            0.91813,
+            0.934095,
+            0.945603
+          ],
+          "insertion_auc": 0.849449
+        },
+        "random": {
+          "mean_true_class_prob": [
+            0.492157,
+            0.72721,
+            0.848139,
+            0.888348,
+            0.903065,
+            0.909769
+          ],
+          "insertion_auc": 0.813545
+        },
+        "sanity_pass": true
+      }
+    }
+  },
+  "afdb_zero_shot": {
+    "status": "ok",
+    "records_with_dat": 23,
+    "records_parsed": 23,
+    "failed_records": [],
+    "n_windows": 718,
+    "n_af": 276,
+    "n_non_af": 442,
+    "af_ratio": 0.384401,
+    "metrics": {
+      "macro_f1": 0.86232,
+      "auroc": 0.960956,
+      "sensitivity": 0.905797,
+      "specificity": 0.841629,
+      "tn": 372,
+      "fp": 70,
+      "fn": 26,
+      "tp": 250
+    }
+  },
+  "multiseed": {
+    "biar_mamba_r025": {
+      "runs": [
+        {
+          "seed": 42,
+          "best_epoch": 3,
+          "train_time_s": 1446.08,
+          "test": {
+            "macro_f1": 0.922039,
+            "auroc": 0.974332,
+            "sensitivity": 0.954296,
+            "specificity": 0.88342,
+            "loss": 0.473003
+          },
+          "source": "experiments/results/biar_mamba_r025_131k_test.json"
+        },
+        {
+          "seed": 100,
+          "best_epoch": 4,
+          "train_time_s": 1460.7,
+          "test": {
+            "macro_f1": 0.920959,
+            "auroc": 0.980345,
+            "sensitivity": 0.952468,
+            "specificity": 0.88342,
+            "tn": 341,
+            "fp": 45,
+            "fn": 26,
+            "tp": 521
+          }
+        },
+        {
+          "seed": 202,
+          "best_epoch": 5,
+          "train_time_s": 1460.35,
+          "test": {
+            "macro_f1": 0.917655,
+            "auroc": 0.987201,
+            "sensitivity": 0.948812,
+            "specificity": 0.880829,
+            "tn": 340,
+            "fp": 46,
+            "fn": 28,
+            "tp": 519
+          }
+        }
+      ],
+      "summary": {
+        "macro_f1_mean": 0.920218,
+        "macro_f1_std": 0.002284,
+        "auroc_mean": 0.980626,
+        "auroc_std": 0.006439,
+        "n_seeds": 3
+      }
+    },
+    "biar_mamba_r010": {
+      "runs": [
+        {
+          "seed": 42,
+          "best_epoch": 5,
+          "train_time_s": 955.19,
+          "test": {
+            "macro_f1": 0.922106,
+            "auroc": 0.986717,
+            "sensitivity": 0.952468,
+            "specificity": 0.88601,
+            "tn": 342,
+            "fp": 44,
+            "fn": 26,
+            "tp": 521
+          },
+          "source": "experiments/results/phase4c_biar_transformer_and_sweep.json"
+        },
+        {
+          "seed": 100,
+          "best_epoch": 3,
+          "train_time_s": 998.2,
+          "test": {
+            "macro_f1": 0.908267,
+            "auroc": 0.959951,
+            "sensitivity": 0.952468,
+            "specificity": 0.854922,
+            "tn": 330,
+            "fp": 56,
+            "fn": 26,
+            "tp": 521
+          }
+        },
+        {
+          "seed": 202,
+          "best_epoch": 5,
+          "train_time_s": 985.24,
+          "test": {
+            "macro_f1": 0.901645,
+            "auroc": 0.957976,
+            "sensitivity": 0.945155,
+            "specificity": 0.849741,
+            "tn": 328,
+            "fp": 58,
+            "fn": 30,
+            "tp": 517
+          }
+        }
+      ],
+      "summary": {
+        "macro_f1_mean": 0.910673,
+        "macro_f1_std": 0.01044,
+        "auroc_mean": 0.968215,
+        "auroc_std": 0.016054,
+        "n_seeds": 3
+      }
+    }
+  }
+}
