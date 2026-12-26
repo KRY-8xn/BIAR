@@ -1,11 +1,8 @@
 # BIAR: Budgeted Importance-Aware Adaptive Resolution for Long-ECG Atrial Fibrillation Classification
 
-**Course:** BACSE291 — Interdisciplinary Design Project (IDP), Final Project Report  
-**Institution:** Vellore Institute of Technology (VIT), Vellore  
-**Team Members:** Aviral Gupta, Aviral Pathak, Akash Ashish Paul  
-**Faculty Guide:** Narayanamoorthi M  
-**Repository:** https://github.com/KRY-8xn/BIAR  
-**Frozen Review 2 Snapshot:** `review2-mvp` @ `73f3b0e` (tag object `46b4bc1`)  
+**Project Type:** Personal Research & Engineering Project  
+**Author / Repository:** KRY-8xn — https://github.com/KRY-8xn/BIAR  
+**Frozen Milestone Tag:** `review2-mvp` @ `73f3b0e` (tag object `46b4bc1`)  
 
 > [!IMPORTANT]
 > **Mandatory Framing Disclaimer:** BIAR's learned importance map is strictly a **computational budget allocation tool** used to decide which 1-second ECG token groups remain at fine resolution versus which are merged into coarse summary tokens. It is **not** a clinical diagnostic explanation, beat-level annotation, or localization ground truth for atrial fibrillation (AF).
@@ -77,7 +74,7 @@ To eliminate Linux-only `mamba-ssm` compilation dependencies on Windows, `src/mo
 
 ### 4.1 Hardware & Software Environment
 - **Hardware:** Lenovo LOQ, NVIDIA GeForce RTX 4060 Laptop GPU (8.00 GB VRAM), 16 GB RAM.
-- **Runtime:** Windows-native Python `3.12.10` (`.venv` at `D:\IDP\BIAR\.venv`), PyTorch `2.14.1+cu126`, CUDA enabled, `wfdb 6.3.0`, `scipy 1.18.1`, `scikit-learn 1.10.0`, `pyyaml 6.0.5`, `tqdm 4.70.2`, `pynvml`, `matplotlib`, `pandas`, `pytest`.
+- **Runtime:** Windows 11 native, Python `3.12.10` (`.venv`), PyTorch `2.14.1+cu126`, CUDA enabled, `wfdb 6.3.0`, `scipy 1.18.1`, `scikit-learn 1.10.0`, `pyyaml 6.0.5`, `tqdm 4.70.2`, `pynvml`, `matplotlib`, `pandas`, `pytest`.
 
 ### 4.2 Dataset & Leakage-Free Splits
 All 84 LTAFDB records (`data/ltafdb-1.0.0/files`, `fs = 128 Hz`, 117,636.00 total minutes) parsed with 0 failures (`src/data/inspect.py`). Observed rhythm annotations: `(AFIB` 61,853.59 min (class 1), `(N` 49,712.89 min, `(SBR` 3,334.86 min, `(AB` 579.51 min, `(B` 280.20 min, `(SVTA` 199.60 min, `(T` 102.63 min, `(VT` 24.29 min, `(IVR` 7.73 min (all non-AF, class 0), plus 1,540.70 min unlabeled (ignored).
@@ -226,29 +223,29 @@ BIAR proves that **signal-only, budgeted fine-to-coarse adaptive resolution** en
 
 ```powershell
 # 1. Verify environment & data paths
-D:\IDP\BIAR\.venv\Scripts\python.exe scripts/check_env.py
+.venv\Scripts\python.exe scripts/check_env.py
 
 # 2. Inspect LTAFDB & build leak-free 131K dataset (splits.json generated once)
-D:\IDP\BIAR\.venv\Scripts\python.exe src/data/inspect.py
-D:\IDP\BIAR\.venv\Scripts\python.exe -m src.data.pipeline
+.venv\Scripts\python.exe src/data/inspect.py
+.venv\Scripts\python.exe -m src.data.pipeline
 
 # 3. Run unit & leakage tests (10/10 PASSED across suite)
-D:\IDP\BIAR\.venv\Scripts\python.exe -m pytest tests/test_pipeline.py tests/test_efficiency.py tests/test_models.py tests/test_biar.py -v
+.venv\Scripts\python.exe -m pytest tests/test_pipeline.py tests/test_efficiency.py tests/test_models.py tests/test_biar.py -v
 
 # 4. Run baselines & BIAR experiments
-D:\IDP\BIAR\.venv\Scripts\python.exe -m src.baselines.rr_classifier
-D:\IDP\BIAR\.venv\Scripts\python.exe -m src.training.train --config configs/b3_mamba.yaml
-D:\IDP\BIAR\.venv\Scripts\python.exe -m src.training.train --config configs/biar_mamba_r025.yaml
-D:\IDP\BIAR\.venv\Scripts\python.exe -m src.evaluation.faithfulness --max_samples 200
-D:\IDP\BIAR\.venv\Scripts\python.exe scripts/plot_importance_ecg.py
-D:\IDP\BIAR\.venv\Scripts\python.exe scripts/eval_budget_baselines.py
-D:\IDP\BIAR\.venv\Scripts\python.exe scripts/eval_phase4b_baselines.py
-D:\IDP\BIAR\.venv\Scripts\python.exe scripts/run_phase4c.py
-D:\IDP\BIAR\.venv\Scripts\python.exe scripts/run_phase5.py
+.venv\Scripts\python.exe -m src.baselines.rr_classifier
+.venv\Scripts\python.exe -m src.training.train --config configs/b3_mamba.yaml
+.venv\Scripts\python.exe -m src.training.train --config configs/biar_mamba_r025.yaml
+.venv\Scripts\python.exe -m src.evaluation.faithfulness --max_samples 200
+.venv\Scripts\python.exe scripts/plot_importance_ecg.py
+.venv\Scripts\python.exe scripts/eval_budget_baselines.py
+.venv\Scripts\python.exe scripts/eval_phase4b_baselines.py
+.venv\Scripts\python.exe scripts/run_phase4c.py
+.venv\Scripts\python.exe scripts/run_phase5.py
 ```
 
 **Unit Test Suite:** `test_pipeline.py` (3/3 passed), `test_efficiency.py` (1/1 passed), `test_models.py` (2/2 passed), `test_biar.py` (4/4 passed).  
-**Git Hygiene:** `/data/`, `.venv/`, `*.pt`, `*.npy`, `*.pth`, and `experiments/results/*.csv` are strictly gitignored. Frozen Review 2 tag: `review2-mvp` @ `73f3b0e`.
+**Git Hygiene:** `/data/`, `.venv/`, `*.pt`, `*.npy`, `*.pth`, and `experiments/results/*.csv` are strictly gitignored. Frozen milestone tag: `review2-mvp` @ `73f3b0e`.
 
 ---
 

@@ -1,11 +1,8 @@
 # BIAR — Final Consolidated Results Summary
 
 **Project:** BIAR — Budgeted Importance-Aware Adaptive Resolution for Long-ECG AF Classification  
-**Course:** VIT BACSE291 IDP  
-**Team:** Aviral Gupta, Aviral Pathak, Akash Ashish Paul  
-**Faculty Guide:** Narayanamoorthi M  
-**Repository:** https://github.com/KRY-8xn/BIAR.git  
-**Frozen Review 2 Snapshot:** Tag `review2-mvp` @ `73f3b0e` (tag obj `46b4bc1`) — kept separate and untouched from all post-Review 2 Phase 4A–5 experiments.  
+**Author / Repository:** KRY-8xn — https://github.com/KRY-8xn/BIAR.git  
+**Frozen Milestone Tag:** `review2-mvp` @ `73f3b0e` (tag obj `46b4bc1`) — kept separate and untouched from all subsequent Phase 4A–5 experiments.  
 
 > [!IMPORTANT]
 > **Framing Note:** BIAR's importance score map is a **computational budget allocation tool**, *not* a clinical diagnostic explanation. All experiments below run on the locked, leak-free LTAFDB record split (`data/processed/splits.json`: `59` train / `13` val / `12` test records; `4,417` / `1,068` / `933` pure `L=131,072` windows at 128 Hz, purity `0.90`, `seed=42`). `leakage_test()` passed before every pipeline, training, and evaluation script.
@@ -91,4 +88,4 @@ Source: `experiments/results/phase5_faithfulness_and_multiseed.json`
 2. **Learned scoring beats every equal-budget heuristic:** BIAR-Mamba (`0.9220` F1 / `0.9743` AUROC) outperforms Uniform (`B4`), Random (`B5`), Heuristic Energy (`B6`), and Beat-Sync (`B7`) at `r=0.25`.
 3. **Major systems efficiency win on consumer hardware:** `r=0.25` cuts tokens **65.6%**, inference latency **5.4×** (`73.43 → 13.61 ms`), peak VRAM **3.2×** (`541.03 → 167.39 MB`), NVML energy **6.5×** (`5443.44 → 835.03 mJ`), and training time **2.9×** (`69.6 → 24.1 min`).
 4. **Faithful & generalizable:** Passes all 4 Deletion/Insertion checks (`N=200`) and achieves `0.9610` AUROC zero-shot on unseen AFDB records (`718` windows).
-5. **Reproducible snapshot separation:** The Review 2 deliverable (`review2-mvp` @ `73f3b0e`) remains frozen and untouched; all Phase 4A–5 experiments are layered cleanly on top with zero changes to `data/processed/splits.json`.
+5. **Reproducible snapshot separation:** The frozen milestone tag (`review2-mvp` @ `73f3b0e`) remains untouched; all Phase 4A–5 experiments are layered cleanly on top with zero changes to `data/processed/splits.json`.
