@@ -37,3 +37,5 @@
   - `zero`: Learned AUC `0.9528` vs Random AUC `0.9529` (**PASS**)
   - `local_mean`: Learned AUC `0.9209` vs Random AUC `0.9427` (**PASS**, -0.0218)
 - **Review 2 Visuals:** `experiments/results/deletion_curve.png`, `experiments/results/ecg_importance_example.png` (Test AF Window #174, `P(AF)=0.9988`, 25.0% fine groups)
+- **Canva Review 2 Deck:** `BIAR — Review 2 (VIT BACSE291 IDP)` | ID: `DAHezCkRWeg` | URL: https://canva.link/3eenj4l9h94z3ko (manual step: insert local PNGs `experiments/results/deletion_curve.png` on slide 8 and `experiments/results/ecg_importance_example.png` on slide 9)
+- **Review 2 Report:** `docs/BIAR_Review2_Report.md` (team briefing, clinical framing, module walkthrough, stack guide, verified results table, panel Q&A bank, Final Review checklist)
