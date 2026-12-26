@@ -1,0 +1,40 @@
+{
+  "protocol": "equal_budget_r025_scorer_swap_on_trained_biar_mamba_ckpt",
+  "backbone_ckpt": "experiments/results/biar_mamba_r025_131k_best.pt",
+  "win_len": 131072,
+  "budget_r": 0.25,
+  "seed": 42,
+  "test_windows": 933,
+  "baselines": {
+    "b4_uniform": {
+      "macro_f1": 0.917513,
+      "auroc": 0.970482,
+      "sensitivity": 0.952468,
+      "specificity": 0.875648,
+      "tn": 338,
+      "fp": 48,
+      "fn": 26,
+      "tp": 521
+    },
+    "b5_random": {
+      "macro_f1": 0.919742,
+      "auroc": 0.965608,
+      "sensitivity": 0.954296,
+      "specificity": 0.878238,
+      "tn": 339,
+      "fp": 47,
+      "fn": 25,
+      "tp": 522
+    },
+    "b6_heuristic_energy": {
+      "macro_f1": 0.916361,
+      "auroc": 0.937883,
+      "sensitivity": 0.952468,
+      "specificity": 0.873057,
+      "tn": 337,
+      "fp": 49,
+      "fn": 26,
+      "tp": 521
+    }
+  }
+}
