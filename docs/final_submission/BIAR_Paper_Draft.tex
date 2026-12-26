@@ -28,7 +28,7 @@ Atrial fibrillation, long-sequence ECG, adaptive resolution, state space models,
 \end{IEEEkeywords}
 
 \section{Introduction}
-Atrial fibrillation (AF) detection over ambulatory Holter recordings requires capturing irregular rhythm dynamics across long temporal horizons [CITE: petrutiu2007ltafdb]. Processing 17.07-minute single-lead windows ($L{=}131{,}072$ samples at 128\,Hz) at uniform fine resolution wastes compute on repetitive background segments, while aggressive downsampling risks blurring QRS morphology. Classical RR-interval features paired with tree ensembles [CITE: classic_rr_af_detection] are fast but ignore raw morphology and depend on peak detection quality. Deep 1D CNNs [CITE: cardiologist_level_cnn_ecg] extract local motifs efficiently yet lack explicit long-horizon state tracking. Transformers [CITE: vaswani2017attention] offer global context at quadratic attention cost, motivating structured and selective state space models (SSMs) such as S4 [CITE: gu2022s4] and Mamba [CITE: gu2023mamba].
+Atrial fibrillation (AF) detection over ambulatory Holter recordings requires capturing irregular rhythm dynamics across long temporal horizons~\cite{petrutiu2007ltafdb,ltafdb_physionet}. Processing 17.07-minute single-lead windows ($L{=}131{,}072$ samples at 128\,Hz) at uniform fine resolution wastes compute on repetitive background segments, while aggressive downsampling risks blurring QRS morphology. Classical RR-interval features paired with tree ensembles [CITE: classic_rr_af_detection] are fast but ignore raw morphology and depend on peak detection quality. Deep 1D CNNs [CITE: cardiologist_level_cnn_ecg] extract local motifs efficiently yet lack explicit long-horizon state tracking. Transformers [CITE: vaswani2017attention] offer global context at quadratic attention cost, motivating structured and selective state space models (SSMs) such as S4 [CITE: gu2022s4] and Mamba~\cite{gu2023mamba}.
 
 Motivated by token merging [CITE: bolya2023tome], we propose \textbf{BIAR}, a budgeted, signal-only adaptive resolution front end that merges uninformative ECG segments rather than discarding them. Our contributions are:
 \begin{enumerate}
@@ -44,7 +44,7 @@ Given a normalized window $\mathbf{x}\in\mathbb{R}^{B\times 1\times N}$ ($N{=}13
 Consecutive patches are reshaped into $G{=}P/g{=}1{,}024$ one-second groups $\mathbf{X}_g\in\mathbb{R}^{B\times G\times g\times D}$ ($g{=}8$, 128 raw samples per group). A lightweight scorer—never exposed to labels—applies depthwise \texttt{Conv1d} ($k{=}3$), GELU, \texttt{LayerNorm}, mean pooling over $g$, and a two-layer MLP with sigmoid output to yield $\mathbf{s}\in[0,1]^{B\times G}$.
 
 \subsection{Budgeted Straight-Through Router}
-For budget ratio $r\in(0,1]$, BIAR selects $k{=}\lceil rG\rceil$ groups ($k{=}256$ at $r{=}0.25$). Let $\mathbf{m}\in\{0,1\}^{B\times G}$ be the hard top-$k$ mask. To backpropagate gradients into the scorer, we apply a straight-through estimator:
+For budget ratio $r\in(0,1]$, BIAR selects $k{=}\lceil rG\rceil$ groups ($k{=}256$ at $r{=}0.25$). Let $\mathbf{m}\in\{0,1\}^{B\times G}$ be the hard top-$k$ mask. To backpropagate gradients into the scorer, we apply a straight-through estimator~\cite{bengio2013ste}:
 \begin{equation}
     \tilde{\mathbf{m}} = \mathbf{m} + \bigl(\mathbf{s} - \operatorname{sg}(\mathbf{s})\bigr),
 \end{equation}
@@ -69,7 +69,7 @@ via a two-level chunked Hillis--Steele parallel prefix scan (\texttt{chunk\_size
 \end{equation}
 
 \section{Experimental Setup}
-We evaluate on PhysioNet LTAFDB [CITE: petrutiu2007ltafdb] (84/84 records parsed, 128\,Hz, 117,636\,min) accessed via WFDB [CITE: goldberger2000physionet]. Non-overlapping $L{=}131{,}072$ windows with $\ge 90\%$ rhythm purity yield 6,418 windows (3,442 \texttt{(AFIB}, 2,976 non-AF; 53.6\% AF). Record-level splits (\texttt{seed=42}) assign 59 train (4,417 windows, 52.4\% AF), 13 validation (1,068 windows, 54.5\% AF), and 12 test records (933 windows, 58.6\% AF). Window extraction occurs strictly after splitting; an automated \texttt{leakage\_test()} asserts zero record overlap before every run. Each window undergoes robust normalization $(x{-}\text{median})/(\text{IQR}{+}10^{-6})$, clipped to $[-10,10]$.
+We evaluate on PhysioNet LTAFDB~\cite{petrutiu2007ltafdb,ltafdb_physionet} (84/84 records parsed, 128\,Hz, 117,636\,min) accessed via PhysioNet/WFDB~\cite{pollard2026physionet} [CITE: goldberger2000physionet]. Non-overlapping $L{=}131{,}072$ windows with $\ge 90\%$ rhythm purity yield 6,418 windows (3,442 \texttt{(AFIB}, 2,976 non-AF; 53.6\% AF). Record-level splits (\texttt{seed=42}) assign 59 train (4,417 windows, 52.4\% AF), 13 validation (1,068 windows, 54.5\% AF), and 12 test records (933 windows, 58.6\% AF). Window extraction occurs strictly after splitting; an automated \texttt{leakage\_test()} asserts zero record overlap before every run. Each window undergoes robust normalization $(x{-}\text{median})/(\text{IQR}{+}10^{-6})$, clipped to $[-10,10]$.
 
 All neural models train for 5 epochs with AdamW ($\text{lr}{=}0.002$, weight decay $0.01$), cosine decay, gradient clipping $1.0$, batch size $4$, and \texttt{bfloat16} AMP on a single RTX 4060 Laptop GPU (8\,GB VRAM, Windows 11, Python 3.12.10, PyTorch 2.14.1+cu126). Train-only class weights are $[1.049667, 0.954821]$. Inference latency (5 warm-up, 20 synchronized runs), peak VRAM, and NVML GPU energy ($\ge 1.0$\,s sampling at 50\,ms) are profiled at $B{=}1$.
 
@@ -181,7 +181,7 @@ Insertion ($\uparrow$) & local mean & \textbf{0.8494} & 0.8135 & $\mathbf{+0.035
 \label{fig:ecg}
 \end{figure}
 
-\textbf{Zero-Shot Cross-Dataset Transfer (AFDB):} Without fine-tuning, BIAR-Mamba ($r{=}0.25$) was evaluated on PhysioNet AFDB [CITE: moody1983afdb] (23/23 records, resampled 250$\rightarrow$128\,Hz, 718 pure 131K windows, 38.4\% AF), achieving \textbf{0.8623 Macro-F1}, \textbf{0.9610 AUROC}, \textbf{0.9058 sensitivity}, and \textbf{0.8416 specificity}.
+\textbf{Zero-Shot Cross-Dataset Transfer (AFDB):} Without fine-tuning, BIAR-Mamba ($r{=}0.25$) was evaluated on PhysioNet AFDB~\cite{moody1983afdb,afdb_physionet} (23/23 records, resampled 250$\rightarrow$128\,Hz, 718 pure 131K windows, 38.4\% AF), achieving \textbf{0.8623 Macro-F1}, \textbf{0.9610 AUROC}, \textbf{0.9058 sensitivity}, and \textbf{0.8416 specificity}.
 
 \section{Limitations}
 First, multi-seed testing was conducted on one locked 59/13/12 record split; 3-fold record-level CV remains future work to keep \texttt{splits.json} immutable. Second, BIAR-Mamba ($r{=}0.25$) exhibits a modest AUROC calibration gap vs.\ B3 ($0.9806{\pm}0.0064$ vs.\ $0.9921$). Third, AFDB zero-shot F1 reflects prevalence shift (38.4\% vs.\ 58.6\%) and resampling artifacts despite high AUROC ($0.9610$). Fourth, equal-budget baselines B4--B7 used controlled scorer swaps rather than full end-to-end retraining, and $B{=}1$ profiles used untrained weights (architecturally identical FLOPs/memory). Finally, \textbf{BIAR's importance map is strictly a computational budget allocation mechanism, not a clinical explanation}.
@@ -189,7 +189,10 @@ First, multi-seed testing was conducted on one locked 59/13/12 record split; 3-f
 \section{Conclusion}
 BIAR demonstrates that signal-only, budgeted fine-to-coarse adaptive resolution enables efficient 17-minute ECG AF classification on commodity 8\,GB GPUs. At $r{=}0.25$, BIAR-Mamba matches full-resolution Mamba across three seeds while cutting tokens by 65.6\%, latency by 5.4$\times$, peak VRAM by 3.2$\times$, GPU energy by 6.5$\times$, and training time by 2.9$\times$. Future work will incorporate 3-fold CV, statistical significance testing, temperature calibration, and sample-adaptive budget allocation.
 
-\section*{References}
-\noindent\textit{Note: Replace \texttt{[CITE: ...]} markers with verified BibTeX entries before camera-ready submission.}
+% Note: Unresolved [CITE: ...] markers remaining above (classic_rr_af_detection,
+% cardiologist_level_cnn_ecg, vaswani2017attention, gu2022s4, bolya2023tome,
+% goldberger2000physionet) are listed as commented stubs in references.bib.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
 
 \end{document}

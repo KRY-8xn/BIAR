@@ -36,9 +36,9 @@ Atrial fibrillation (AF) is frequently paroxysmal and interspersed with long str
 Long-ECG AF detection spans three major paradigms:
 - **Classical RR-Interval Methods:** Hand-crafted heart-rate variability and RR-interval irregularity statistics paired with tree ensembles `[CITE: classic_rr_af_detection]`. These are lightweight and interpretable but sensitive to QRS peak detection errors and ignore raw waveform morphology.
 - **Convolutional & Transformer Backbones:** Deep 1D CNNs achieve strong local feature extraction `[CITE: cardiologist_level_cnn_ecg]`, while Transformers capture global context via self-attention `[CITE: vaswani2017attention]` at quadratic attention cost in raw sequence length.
-- **State Space Models (SSMs) & Adaptive Tokenization:** Structured SSMs such as S4 `[CITE: gu2022s4]` and selective SSMs such as Mamba `[CITE: gu2023mamba]` offer linear-time sequence modeling. Token merging and adaptive resolution methods in vision and sequence modeling `[CITE: bolya2023tome]` reduce compute by condensing redundant tokens.
+- **State Space Models (SSMs) & Adaptive Tokenization:** Structured SSMs such as S4 `[CITE: gu2022s4]` and selective SSMs such as Mamba (`\cite{gu2023mamba}`, arXiv:2312.00752) offer linear-time sequence modeling. Token merging and adaptive resolution methods in vision and sequence modeling `[CITE: bolya2023tome]` reduce compute by condensing redundant tokens.
 
-**BIAR's Positioning:** Rather than modifying the sequence backbone kernel or dropping tokens, BIAR places a lightweight, signal-only, *budgeted fine-to-coarse merging* stage ahead of standard SSM or Transformer backbones, directly addressing practical memory, latency, and energy budgets on ultra-long single-lead ECGs. Dataset references: PhysioNet LTAFDB `[CITE: petrutiu2007ltafdb]` and AFDB `[CITE: moody1983afdb]` accessed via WFDB `[CITE: goldberger2000physionet]`.
+**BIAR's Positioning:** Rather than modifying the sequence backbone kernel or dropping tokens, BIAR places a lightweight, signal-only, *budgeted fine-to-coarse merging* stage ahead of standard SSM or Transformer backbones, directly addressing practical memory, latency, and energy budgets on ultra-long single-lead ECGs. Dataset references: PhysioNet LTAFDB (`petrutiu2007ltafdb`, `ltafdb_physionet`) and AFDB (`moody1983afdb`, `afdb_physionet`) accessed via PhysioNet/WFDB (`pollard2026physionet`; legacy WFDB placeholder `[CITE: goldberger2000physionet]`).
 
 ---
 
@@ -54,7 +54,7 @@ Given a robust-normalized single-lead ECG window $\mathbf{x} \in \mathbb{R}^{B \
    - Outputs per-group scores $\mathbf{s} \in [0, 1]^{B \times G}$.
 4. **Budgeted Straight-Through Router (`src/models/router.py`):**
    - For budget ratio $r \in (0, 1]$, selects $k = \lceil r G \rceil$ groups (at $r=0.25$, $k=256$).
-   - **Straight-through top-$k$ gate:** Hard binary mask $\mathbf{m} \in \{0, 1\}^{B \times G}$ in the forward pass, with gradient flowing through scores via $\tilde{\mathbf{m}} = \mathbf{m} + (\mathbf{s} - \operatorname{sg}(\mathbf{s}))$.
+   - **Straight-through top-$k$ gate:** Hard binary mask $\mathbf{m} \in \{0, 1\}^{B \times G}$ in the forward pass, with gradient flowing through scores via $\tilde{\mathbf{m}} = \mathbf{m} + (\mathbf{s} - \operatorname{sg}(\mathbf{s}))$ (`bengio2013ste`, arXiv:1308.3432).
    - **Coarse Merge Operator:** Non-selected groups are *merged* rather than discarded via $\mathbf{c}_j = \operatorname{LayerNorm}\bigl(W_c[\operatorname{mean}(\mathbf{X}_{g,j}) \,\|\, \operatorname{max}(\mathbf{X}_{g,j})] + b_c\bigr)$.
    - **3-Part Positional Encoding:** Every output token receives $W_{\text{pos}}[j/G,\, \text{span},\, \mathbb{1}_{\text{fine}}]$ where fine tokens use $\text{span}=1/g$, $\mathbb{1}_{\text{fine}}=1$, and coarse tokens use $\text{span}=1$, $\mathbb{1}_{\text{fine}}=0$.
    - Tokens are concatenated and sorted via `argsort` to preserve **strict ascending temporal order** as a dense tensor of fixed reduced length $L_{\text{red}} = k \cdot g + (G - k)$ (at $r=0.25$: $256 \times 8 + 768 = \mathbf{2{,}816}$ tokens, **−65.6%**).
@@ -249,3 +249,24 @@ D:\IDP\BIAR\.venv\Scripts\python.exe scripts/run_phase5.py
 
 **Unit Test Suite:** `test_pipeline.py` (3/3 passed), `test_efficiency.py` (1/1 passed), `test_models.py` (2/2 passed), `test_biar.py` (4/4 passed).  
 **Git Hygiene:** `/data/`, `.venv/`, `*.pt`, `*.npy`, `*.pth`, and `experiments/results/*.csv` are strictly gitignored. Frozen Review 2 tag: `review2-mvp` @ `73f3b0e`.
+
+---
+
+## References (Synced with `docs/final_submission/references.bib`)
+
+### Core Entries Present in `references.bib`
+- `gu2023mamba` — Gu & Dao (2023), *Mamba: Linear-Time Sequence Modeling with Selective State Spaces*, arXiv:2312.00752.
+- `bengio2013ste` — Bengio, Léonard & Courville (2013), *Estimating or Propagating Gradients Through Stochastic Neurons for Conditional Computation*, arXiv:1308.3432.
+- `ltafdb_physionet` — *Long Term AF Database*, PhysioNet, DOI: `10.13026/C2QG6Q` *(verify full author list/year before camera-ready)*.
+- `petrutiu2007ltafdb` — *Europace* (2007) *(verify exact author list, volume, issue, pages, DOI before camera-ready)*.
+- `afdb_physionet` — *MIT-BIH Atrial Fibrillation Database*, PhysioNet, DOI: `10.13026/C2MW2D` *(verify full author list/year before camera-ready)*.
+- `moody1983afdb` — Moody & Mark (1983), *Computers in Cardiology* *(verify volume and pages before camera-ready)*.
+- `pollard2026physionet` — *Nature Health* (2026), DOI: `10.1038/s44360-026-00096-z` *(verify exact title, author list, volume, issue, pages before camera-ready)*.
+
+### Remaining Unresolved `[CITE: ...]` Placeholders (Commented Stubs in `references.bib`)
+- `[CITE: classic_rr_af_detection]`
+- `[CITE: cardiologist_level_cnn_ecg]`
+- `[CITE: vaswani2017attention]`
+- `[CITE: gu2022s4]`
+- `[CITE: bolya2023tome]`
+- `[CITE: goldberger2000physionet]`
