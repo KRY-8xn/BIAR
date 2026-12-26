@@ -1,0 +1,16 @@
+run_name: "biar_mamba_r025_131k"
+model_type: "biar_mamba"
+win_len: 131072
+embed_dim: 64
+patch_size: 16
+group_size: 8
+budget_r: 0.25
+lambda_budget: 0.1
+n_layers: 3
+d_state: 16
+dropout: 0.1
+batch_size: 4
+epochs: 5
+lr: 0.002
+weight_decay: 0.01
+seed: 42

@@ -1,0 +1,39 @@
+{
+  "run_name": "biar_mamba_r025_131k",
+  "config": {
+    "run_name": "biar_mamba_r025_131k",
+    "model_type": "biar_mamba",
+    "win_len": 131072,
+    "embed_dim": 64,
+    "patch_size": 16,
+    "group_size": 8,
+    "budget_r": 0.25,
+    "lambda_budget": 0.1,
+    "n_layers": 3,
+    "d_state": 16,
+    "dropout": 0.1,
+    "batch_size": 4,
+    "epochs": 5,
+    "lr": 0.002,
+    "weight_decay": 0.01,
+    "seed": 42
+  },
+  "n_params": 113987,
+  "best_epoch": 3,
+  "total_train_time_s": 1446.08,
+  "avg_epoch_time_s": 289.22,
+  "best_val": {
+    "macro_f1": 0.98587,
+    "auroc": 0.998586,
+    "sensitivity": 0.975945,
+    "specificity": 0.997942,
+    "loss": 0.049018
+  },
+  "test": {
+    "macro_f1": 0.922039,
+    "auroc": 0.974332,
+    "sensitivity": 0.954296,
+    "specificity": 0.88342,
+    "loss": 0.473003
+  }
+}

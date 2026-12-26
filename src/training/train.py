@@ -20,6 +20,7 @@ from torch.utils.data import DataLoader
 from src.baselines.mamba_baseline import FullMambaClassifier
 from src.data.dataset import get_dataloaders
 from src.data.pipeline import leakage_test
+from src.models.biar_mamba import BIARMambaClassifier
 
 RESULTS_DIR = Path("experiments/results")
 SPLITS_PATH = Path("data/processed/splits.json")
@@ -40,6 +41,17 @@ def build_model(cfg: Dict[str, Any]) -> nn.Module:
         return FullMambaClassifier(
             embed_dim=int(cfg["embed_dim"]),
             patch_size=int(cfg["patch_size"]),
+            n_layers=int(cfg["n_layers"]),
+            d_state=int(cfg["d_state"]),
+            num_classes=2,
+            dropout=float(cfg["dropout"]),
+        )
+    if model_type == "biar_mamba":
+        return BIARMambaClassifier(
+            embed_dim=int(cfg["embed_dim"]),
+            patch_size=int(cfg["patch_size"]),
+            group_size=int(cfg.get("group_size", 8)),
+            budget_r=float(cfg.get("budget_r", 0.25)),
             n_layers=int(cfg["n_layers"]),
             d_state=int(cfg["d_state"]),
             num_classes=2,
@@ -114,6 +126,9 @@ def train_one_epoch(
     criterion: nn.Module,
     optimizer: torch.optim.Optimizer,
     device: torch.device,
+    is_biar: bool = False,
+    budget_r: float = 0.25,
+    lambda_budget: float = 0.0,
 ) -> float:
     model.train()
     total_loss = 0.0
@@ -126,8 +141,14 @@ def train_one_epoch(
 
         optimizer.zero_grad(set_to_none=True)
         with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
-            logits = model(x)
-            loss = criterion(logits, y)
+            if is_biar:
+                logits, scores, _fine_mask = model(x, return_aux=True)
+                ce_loss = criterion(logits, y)
+                budget_loss = (scores.mean() - budget_r) ** 2
+                loss = ce_loss + lambda_budget * budget_loss
+            else:
+                logits = model(x)
+                loss = criterion(logits, y)
 
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
@@ -185,6 +206,10 @@ def main() -> None:
         f"Device: {device} | L={win_len} | B={batch_size} | Epochs={epochs}"
     )
 
+    is_biar = cfg["model_type"] == "biar_mamba"
+    budget_r = float(cfg.get("budget_r", 0.25))
+    lambda_budget = float(cfg.get("lambda_budget", 0.0))
+
     best_val_f1 = -1.0
     best_epoch = 0
     best_val_metrics: Dict[str, float] = {}
@@ -209,7 +234,16 @@ def main() -> None:
         for epoch in range(1, epochs + 1):
             t_ep = time.perf_counter()
             cur_lr = float(optimizer.param_groups[0]["lr"])
-            train_loss = train_one_epoch(model, train_loader, criterion, optimizer, device)
+            train_loss = train_one_epoch(
+                model,
+                train_loader,
+                criterion,
+                optimizer,
+                device,
+                is_biar=is_biar,
+                budget_r=budget_r,
+                lambda_budget=lambda_budget,
+            )
             val_m = evaluate(model, val_loader, criterion, device)
             scheduler.step()
             ep_s = time.perf_counter() - t_ep
